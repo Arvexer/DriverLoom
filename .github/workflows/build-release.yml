@@ -3,8 +3,8 @@ name: Build Windows x64 (MSVC)
 on:
   push:
     branches: [main]
-    tags: ['v*']
   workflow_dispatch:
+  workflow_call:
 
 jobs:
   build:
@@ -144,80 +144,3 @@ jobs:
           path: build/Release/DriverLoom.exe
           if-no-files-found: error
           retention-days: 30
-
-  release:
-    name: Attach MSVC binary to GitHub Release
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: windows-latest
-    permissions:
-      contents: write
-
-    steps:
-      - name: Download MSVC artifact
-        uses: actions/download-artifact@v8
-        with:
-          name: DriverLoom-windows-x64
-
-      - name: Publish or update GitHub Release asset
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          TAG_NAME: ${{ github.ref_name }}
-        run: |
-          $exe = "DriverLoom.exe"
-          if (-not (Test-Path $exe)) { throw "Missing downloaded $exe" }
-          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
-          $rel = $env:TAG_NAME
-
-          $prevEap = $ErrorActionPreference
-          $ErrorActionPreference = 'Continue'
-          $null = gh release view $rel 2>&1
-          $relExists = ($LASTEXITCODE -eq 0)
-          $ErrorActionPreference = $prevEap
-
-          if ($relExists) {
-            Write-Host "Release $rel already exists — uploading MSVC binary (--clobber)..."
-            gh release upload $rel "$exe#DriverLoom.exe" --clobber
-            if ($LASTEXITCODE -ne 0) { throw "gh release upload failed" }
-
-            $existingLines = @(gh release view $rel --json body --jq '.body')
-            if ($LASTEXITCODE -eq 0) {
-              $existingBody = ($existingLines -join "`n")
-              if ($null -eq $existingBody) { $existingBody = "" }
-              if ($existingBody -match '[0-9a-fA-F]{64}\s+\*DriverLoom\.exe') {
-                $updatedBody = [regex]::Replace(
-                  $existingBody,
-                  '[0-9a-fA-F]{64}\s+\*DriverLoom\.exe',
-                  "$hash *DriverLoom.exe"
-                )
-              } elseif ([string]::IsNullOrWhiteSpace($existingBody)) {
-                $updatedBody = "### Checksum (SHA-256)`n``````text`n$hash *DriverLoom.exe`n``````"
-              } else {
-                $updatedBody = ($existingBody.TrimEnd() + "`n`n### Checksum (SHA-256)`n``````text`n$hash *DriverLoom.exe`n``````")
-              }
-              $notesFile = Join-Path $env:RUNNER_TEMP "release_notes.md"
-              [IO.File]::WriteAllText($notesFile, $updatedBody, (New-Object System.Text.UTF8Encoding($false)))
-              gh release edit $rel --notes-file $notesFile
-              if ($LASTEXITCODE -ne 0) { throw "gh release edit failed" }
-            }
-          } else {
-            Write-Host "Creating Release $rel with MSVC binary..."
-            $notes = @(
-              "## DriverLoom $rel"
-              ""
-              'Built reproducibly via GitHub Actions (**MSVC x64**, static CRT `/MT`, Control Flow Guard `/guard:cf` + `/CETCOMPAT`).'
-              ""
-              'Includes **Dear ImGui** (MIT, Copyright (c) 2014-2026 Omar Cornut) & **stb** (MIT / Public Domain) — see `THIRD_PARTY_NOTICES.txt` or **About -> Third-Party Licenses** inside the app.'
-              ""
-              "### Checksum (SHA-256)"
-              '```text'
-              "$hash *DriverLoom.exe"
-              '```'
-            ) -join "`n"
-            $notesFile = Join-Path $env:RUNNER_TEMP "release_notes.md"
-            [IO.File]::WriteAllText($notesFile, $notes, (New-Object System.Text.UTF8Encoding($false)))
-            gh release create $rel "$exe#DriverLoom.exe" --title "DriverLoom $rel" --notes-file $notesFile --verify-tag
-            if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
-          }
