@@ -167,6 +167,7 @@
 ├── cmake/
 │   └── CheckHygiene.cmake             # Static security/hygiene & 4-way version sync checks
 ├── LICENSE                            # MIT License (Arvexer)
+├── THIRD_PARTY_NOTICES.txt            # Third-party MIT / Public Domain notices (Dear ImGui, stb)
 ├── README.md                          # Documentation (EN)
 ├── README.ru.md                       # Documentation (RU)
 ├── resources/
@@ -244,4 +245,4 @@ Standalone output binary: `build/DriverLoom.exe`.
 - **E-mail:** [arvexer.dev@proton.me](mailto:arvexer.dev@proton.me?subject=DriverLoom%20Feedback)
 - **Support (Ko-fi):** [ko-fi.com/arvexer](https://ko-fi.com/arvexer)
 
-Licensed under the **[MIT License](LICENSE)**.
+Licensed under the **[MIT License](LICENSE)**. Third-party notices for **Dear ImGui** and **stb** are provided in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) and in *About DriverLoom -> Third-Party Licenses*.

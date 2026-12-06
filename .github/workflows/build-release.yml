@@ -209,6 +209,8 @@ jobs:
               ""
               'Built reproducibly via GitHub Actions (**MSVC x64**, static CRT `/MT`, Control Flow Guard `/guard:cf` + `/CETCOMPAT`).'
               ""
+              'Includes **Dear ImGui** (MIT, Copyright (c) 2014-2026 Omar Cornut) & **stb** (MIT / Public Domain) — see `THIRD_PARTY_NOTICES.txt` or **About -> Third-Party Licenses** inside the app.'
+              ""
               "### Checksum (SHA-256)"
               '```text'
               "$hash *DriverLoom.exe"

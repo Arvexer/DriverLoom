@@ -570,6 +570,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
     std::wstring screenshotPath;
     std::wstring captureSuiteDir;
     bool previewSrModal = false;
+    bool previewAboutModal = false;
+    bool previewAboutLicenses = false;
     bool hasLocalSectionArg = false;
     bool hasModeArg = false;
 
@@ -633,6 +635,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
                     }
                 } else if (arg == L"--preview-sr-modal") {
                     previewSrModal = true;
+                } else if (arg == L"--preview-about-modal") {
+                    previewAboutModal = true;
+                } else if (arg == L"--preview-about-licenses") {
+                    previewAboutModal = true;
+                    previewAboutLicenses = true;
                 }
             }
             LocalFree(argv);
@@ -758,6 +765,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE, LPSTR, int) {
         app.SetInitialSelectedDeviceRow(initialSelectedDeviceRow);
         if (previewSrModal && !screenshotPath.empty()) {
             app.OpenSystemProtectionPreviewModal();
+        } else if (previewAboutModal && !screenshotPath.empty()) {
+            app.OpenAboutPreviewModal(previewAboutLicenses);
         }
 
         struct AppInstanceGuard {

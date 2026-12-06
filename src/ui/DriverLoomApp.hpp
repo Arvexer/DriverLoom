@@ -41,6 +41,7 @@ public:
         bool lightTheme,
         int selectDevRow = -1);
     void OpenSystemProtectionPreviewModal();
+    void OpenAboutPreviewModal(bool expandLicenses = false);
 
 private:
     enum NavPage : int {
@@ -229,6 +230,7 @@ private:
     // About dialog & GitHub Releases update checker
     bool openAboutPopupNextFrame_{false};
     bool aboutModalOpen_{false};
+    bool aboutLicensesExpanded_{false};
     std::atomic<bool> checkingAppUpdate_{false};
     mutable std::mutex appUpdateMutex_;
     AppUpdateState appUpdateState_{AppUpdateState::Idle};

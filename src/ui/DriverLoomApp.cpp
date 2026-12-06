@@ -1664,6 +1664,9 @@ void DriverLoomApp::RenderAboutModal() {
             modalTitle,
             &aboutModalOpen_,
             ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings)) {
+        if (!aboutModalOpen_) {
+            aboutLicensesExpanded_ = false;
+        }
         return;
     }
 
@@ -1694,149 +1697,204 @@ void DriverLoomApp::RenderAboutModal() {
             "Safe native driver, gaming runtime, and diagnostics manager for Windows 10/11."));
 
     ImGui::Spacing();
-    ImGui::PushStyleColor(ImGuiCol_Border, PanelBorderColor());
-    ImGui::BeginChild(
-        "##AboutAuthorCard",
-        ImVec2(0.0f, 0.0f),
-        ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY,
-        ImGuiWindowFlags_NoScrollbar);
-    ImGui::PopStyleColor();
-    {
-        RenderSecondaryCardHeader(hdm::Tr("Автор и контакты", "Автор і контакти", "Author & Contact"));
-        ImGui::TextDisabled("%s", hdm::Tr("Автор:", "Автор:", "Author:"));
-        ImGui::SameLine();
-        ImGui::TextColored(AccentTextColor(), "Arvexer");
-
-        ImGui::TextDisabled("GitHub:");
-        ImGui::SameLine();
-        ImGui::TextUnformatted("https://github.com/Arvexer/DriverLoom");
-        const char* ghLbl = hdm::Tr("Открыть GitHub###AboutGh", "Відкрити GitHub###AboutGh", "Open GitHub###AboutGh");
-        const char* relLbl = hdm::Tr("Релизы###AboutRel", "Релізи###AboutRel", "Releases###AboutRel");
-        const char* issLbl = hdm::Tr("Сообщить о проблеме###AboutIss", "Повідомити про проблему###AboutIss", "Report Issue###AboutIss");
-        if (RenderPrimaryButton(ghLbl)) {
-            OpenUrlInBrowser("https://github.com/Arvexer/DriverLoom");
-        }
-        SameLineWrapIfNeeded(CalcButtonWidth(relLbl));
-        if (RenderSecondaryButton(relLbl)) {
-            OpenUrlInBrowser("https://github.com/Arvexer/DriverLoom/releases");
-        }
-        SameLineWrapIfNeeded(CalcButtonWidth(issLbl));
-        if (RenderSecondaryButton(issLbl)) {
-            OpenUrlInBrowser("https://github.com/Arvexer/DriverLoom/issues");
-        }
-
-        ImGui::Spacing();
-        ImGui::TextDisabled("E-mail:");
-        ImGui::SameLine();
-        ImGui::TextUnformatted("arvexer.dev@proton.me");
-        const char* mailLbl = hdm::Tr("Написать письмо###AboutMail", "Написати листа###AboutMail", "Send E-mail###AboutMail");
-        const char* cpMailLbl = hdm::Tr("Копировать e-mail###AboutCopyMail", "Копіювати e-mail###AboutCopyMail", "Copy E-mail###AboutCopyMail");
-        const char* kofiLbl = hdm::Tr("Поддержать (Ko-fi)###AboutKofi", "Підтримати (Ko-fi)###AboutKofi", "Support (Ko-fi)###AboutKofi");
-        if (RenderSecondaryButton(mailLbl)) {
-            OpenUrlInBrowser("mailto:arvexer.dev@proton.me?subject=DriverLoom%20Feedback");
-        }
-        SameLineWrapIfNeeded(CalcButtonWidth(cpMailLbl));
-        if (RenderSecondaryButton(cpMailLbl)) {
-            ImGui::SetClipboardText("arvexer.dev@proton.me");
-            logBuffer_.Push(
-                hdm::LogLevel::Info,
-                hdm::Tr(
-                    "Скопирован e-mail разработчика: arvexer.dev@proton.me",
-                    "Скопійовано e-mail розробника: arvexer.dev@proton.me",
-                    "Developer e-mail copied: arvexer.dev@proton.me"));
-        }
-        SameLineWrapIfNeeded(CalcButtonWidth(kofiLbl) + std::round(22.0f * uiScale));
-        if (RenderSecondaryButtonWithIcon(
-                kofiLbl,
-                AppIcon::Heart,
-                ImVec4(0.95f, 0.36f, 0.45f, 1.00f))) {
-            OpenUrlInBrowser("https://ko-fi.com/arvexer");
-        }
-    }
-    ImGui::EndChild();
-
-    ImGui::Spacing();
-    ImGui::PushStyleColor(ImGuiCol_Border, PanelBorderColor());
-    ImGui::BeginChild(
-        "##AboutUpdatesCard",
-        ImVec2(0.0f, 0.0f),
-        ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY,
-        ImGuiWindowFlags_NoScrollbar);
-    ImGui::PopStyleColor();
-    {
-        RenderSecondaryCardHeader(hdm::Tr("Обновления приложения", "Оновлення програми", "Application Updates"));
-
-        AppUpdateState updState = AppUpdateState::Idle;
-        std::string latestVer;
-        std::string releaseUrl;
+    if (!aboutLicensesExpanded_) {
+        ImGui::PushStyleColor(ImGuiCol_Border, PanelBorderColor());
+        ImGui::BeginChild(
+            "##AboutAuthorCard",
+            ImVec2(0.0f, 0.0f),
+            ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY,
+            ImGuiWindowFlags_NoScrollbar);
+        ImGui::PopStyleColor();
         {
-            std::lock_guard<std::mutex> lock(appUpdateMutex_);
-            updState = appUpdateState_;
-            latestVer = appLatestVersion_;
-            releaseUrl = appReleaseUrl_;
-        }
+            RenderSecondaryCardHeader(hdm::Tr("Автор и контакты", "Автор і контакти", "Author & Contact"));
+            ImGui::TextDisabled("%s", hdm::Tr("Автор:", "Автор:", "Author:"));
+            ImGui::SameLine();
+            ImGui::TextColored(AccentTextColor(), "Arvexer");
 
-        if (updState == AppUpdateState::Checking) {
-            RenderStatusBadge(InfoAccentColor(), hdm::Tr("Проверка обновлений...", "Перевірка оновлень...", "Checking for updates..."), true);
-        } else if (updState == AppUpdateState::UpdateAvailable) {
-            const std::string updMsg =
-                std::string(hdm::Tr("Доступна новая версия: v", "Доступна нова версія: v", "New version available: v")) + latestVer;
-            RenderStatusBadge(HealthyColor(), updMsg.c_str(), true);
-        } else if (updState == AppUpdateState::UpToDate) {
-            const std::string upToDateMsg =
-                std::string(hdm::Tr("Установлена актуальная версия (v", "Встановлено актуальну версію (v", "You have the latest version (v")) +
-                hdm::kAppVersion + ")";
-            RenderStatusBadge(HealthyColor(), upToDateMsg.c_str(), true);
-        } else if (updState == AppUpdateState::Error) {
-            RenderStatusBadge(WarningColor(), hdm::Tr("Не удалось проверить обновления", "Не вдалося перевірити оновлення", "Failed to check for updates"), true);
-        } else {
-            const std::string curVerMsg =
-                std::string(hdm::Tr("Текущая версия: v", "Поточна версія: v", "Current version: v")) +
-                hdm::kAppVersion;
-            RenderStatusBadge(MutedTextColor(), curVerMsg.c_str(), true);
-        }
+            ImGui::TextDisabled("GitHub:");
+            ImGui::SameLine();
+            ImGui::TextUnformatted("https://github.com/Arvexer/DriverLoom");
+            const char* ghLbl = hdm::Tr("Открыть GitHub###AboutGh", "Відкрити GitHub###AboutGh", "Open GitHub###AboutGh");
+            const char* relLbl = hdm::Tr("Релизы###AboutRel", "Релізи###AboutRel", "Releases###AboutRel");
+            const char* issLbl = hdm::Tr("Сообщить о проблеме###AboutIss", "Повідомити про проблему###AboutIss", "Report Issue###AboutIss");
+            if (RenderPrimaryButton(ghLbl)) {
+                OpenUrlInBrowser("https://github.com/Arvexer/DriverLoom");
+            }
+            SameLineWrapIfNeeded(CalcButtonWidth(relLbl));
+            if (RenderSecondaryButton(relLbl)) {
+                OpenUrlInBrowser("https://github.com/Arvexer/DriverLoom/releases");
+            }
+            SameLineWrapIfNeeded(CalcButtonWidth(issLbl));
+            if (RenderSecondaryButton(issLbl)) {
+                OpenUrlInBrowser("https://github.com/Arvexer/DriverLoom/issues");
+            }
 
-        const bool busyCheck = checkingAppUpdate_.load();
-        ImGui::BeginDisabled(busyCheck);
-        if (RenderSecondaryButtonWithIcon(
-                hdm::Tr("Проверить обновления###AboutChkUpd", "Перевірити оновлення###AboutChkUpd", "Check for Updates###AboutChkUpd"),
-                AppIcon::Refresh,
-                AccentTextColor())) {
-            StartAppUpdateCheckAsync(true);
-        }
-        ImGui::EndDisabled();
-
-        if (updState == AppUpdateState::UpdateAvailable) {
-            const char* dlLbl = hdm::Tr(
-                "Скачать новую версию###AboutDlUpd",
-                "Завантажити нову версію###AboutDlUpd",
-                "Download Update###AboutDlUpd");
-            SameLineWrapIfNeeded(CalcButtonWidth(dlLbl));
-            if (RenderPrimaryButton(dlLbl)) {
-                OpenUrlInBrowser(releaseUrl);
+            ImGui::Spacing();
+            ImGui::TextDisabled("E-mail:");
+            ImGui::SameLine();
+            ImGui::TextUnformatted("arvexer.dev@proton.me");
+            const char* mailLbl = hdm::Tr("Написать письмо###AboutMail", "Написати листа###AboutMail", "Send E-mail###AboutMail");
+            const char* cpMailLbl = hdm::Tr("Копировать e-mail###AboutCopyMail", "Копіювати e-mail###AboutCopyMail", "Copy E-mail###AboutCopyMail");
+            const char* kofiLbl = hdm::Tr("Поддержать (Ko-fi)###AboutKofi", "Підтримати (Ko-fi)###AboutKofi", "Support (Ko-fi)###AboutKofi");
+            if (RenderSecondaryButton(mailLbl)) {
+                OpenUrlInBrowser("mailto:arvexer.dev@proton.me?subject=DriverLoom%20Feedback");
+            }
+            SameLineWrapIfNeeded(CalcButtonWidth(cpMailLbl));
+            if (RenderSecondaryButton(cpMailLbl)) {
+                ImGui::SetClipboardText("arvexer.dev@proton.me");
+                logBuffer_.Push(
+                    hdm::LogLevel::Info,
+                    hdm::Tr(
+                        "Скопирован e-mail разработчика: arvexer.dev@proton.me",
+                        "Скопійовано e-mail розробника: arvexer.dev@proton.me",
+                        "Developer e-mail copied: arvexer.dev@proton.me"));
+            }
+            SameLineWrapIfNeeded(CalcButtonWidth(kofiLbl) + std::round(22.0f * uiScale));
+            if (RenderSecondaryButtonWithIcon(
+                    kofiLbl,
+                    AppIcon::Heart,
+                    ImVec4(0.95f, 0.36f, 0.45f, 1.00f))) {
+                OpenUrlInBrowser("https://ko-fi.com/arvexer");
             }
         }
-    }
-    ImGui::EndChild();
+        ImGui::EndChild();
 
-    ImGui::Spacing();
-    PushFontSafe(g_fontSmall);
-    ImGui::PushStyleColor(ImGuiCol_Text, MutedTextColor());
-    ImGui::TextWrapped("C++20 • Win32 SetupAPI / WUA COM • DirectX 11 • Dear ImGui • MIT License © 2026 Arvexer");
-    ImGui::PopStyleColor();
-    PopFontSafe(g_fontSmall);
+        ImGui::Spacing();
+        ImGui::PushStyleColor(ImGuiCol_Border, PanelBorderColor());
+        ImGui::BeginChild(
+            "##AboutUpdatesCard",
+            ImVec2(0.0f, 0.0f),
+            ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY,
+            ImGuiWindowFlags_NoScrollbar);
+        ImGui::PopStyleColor();
+        {
+            RenderSecondaryCardHeader(hdm::Tr("Обновления приложения", "Оновлення програми", "Application Updates"));
+
+            AppUpdateState updState = AppUpdateState::Idle;
+            std::string latestVer;
+            std::string releaseUrl;
+            {
+                std::lock_guard<std::mutex> lock(appUpdateMutex_);
+                updState = appUpdateState_;
+                latestVer = appLatestVersion_;
+                releaseUrl = appReleaseUrl_;
+            }
+
+            if (updState == AppUpdateState::Checking) {
+                RenderStatusBadge(InfoAccentColor(), hdm::Tr("Проверка обновлений...", "Перевірка оновлень...", "Checking for updates..."), true);
+            } else if (updState == AppUpdateState::UpdateAvailable) {
+                const std::string updMsg =
+                    std::string(hdm::Tr("Доступна новая версия: v", "Доступна нова версія: v", "New version available: v")) + latestVer;
+                RenderStatusBadge(HealthyColor(), updMsg.c_str(), true);
+            } else if (updState == AppUpdateState::UpToDate) {
+                const std::string upToDateMsg =
+                    std::string(hdm::Tr("Установлена актуальная версия (v", "Встановлено актуальну версію (v", "You have the latest version (v")) +
+                    hdm::kAppVersion + ")";
+                RenderStatusBadge(HealthyColor(), upToDateMsg.c_str(), true);
+            } else if (updState == AppUpdateState::Error) {
+                RenderStatusBadge(WarningColor(), hdm::Tr("Не удалось проверить обновления", "Не вдалося перевірити оновлення", "Failed to check for updates"), true);
+            } else {
+                const std::string curVerMsg =
+                    std::string(hdm::Tr("Текущая версия: v", "Поточна версія: v", "Current version: v")) +
+                    hdm::kAppVersion;
+                RenderStatusBadge(MutedTextColor(), curVerMsg.c_str(), true);
+            }
+
+            const bool busyCheck = checkingAppUpdate_.load();
+            ImGui::BeginDisabled(busyCheck);
+            if (RenderSecondaryButtonWithIcon(
+                    hdm::Tr("Проверить обновления###AboutChkUpd", "Перевірити оновлення###AboutChkUpd", "Check for Updates###AboutChkUpd"),
+                    AppIcon::Refresh,
+                    AccentTextColor())) {
+                StartAppUpdateCheckAsync(true);
+            }
+            ImGui::EndDisabled();
+
+            if (updState == AppUpdateState::UpdateAvailable) {
+                const char* dlLbl = hdm::Tr(
+                    "Скачать новую версию###AboutDlUpd",
+                    "Завантажити нову версію###AboutDlUpd",
+                    "Download Update###AboutDlUpd");
+                SameLineWrapIfNeeded(CalcButtonWidth(dlLbl));
+                if (RenderPrimaryButton(dlLbl)) {
+                    OpenUrlInBrowser(releaseUrl);
+                }
+            }
+        }
+        ImGui::EndChild();
+
+        ImGui::Spacing();
+        PushFontSafe(g_fontSmall);
+        ImGui::PushStyleColor(ImGuiCol_Text, MutedTextColor());
+        ImGui::TextWrapped("C++20 • Win32 SetupAPI / WUA COM • DirectX 11 • MIT License © 2026 Arvexer");
+        ImGui::TextWrapped("Includes Dear ImGui © 2014-2026 Omar Cornut (MIT) & stb © 2017 Sean Barrett (MIT / Public Domain)");
+        ImGui::PopStyleColor();
+        PopFontSafe(g_fontSmall);
+    } else {
+        RenderSecondaryCardHeader(hdm::Tr(
+            "Лицензии сторонних компонентов",
+            "Ліцензії сторонніх компонентів",
+            "Third-Party Licenses & Notices"));
+        const float noticesH = std::min(std::round(240.0f * uiScale), maxModalH * 0.50f);
+        ImGui::PushStyleColor(ImGuiCol_Border, PanelBorderColor());
+        ImGui::BeginChild(
+            "##AboutThirdPartyNoticesBox",
+            ImVec2(0.0f, noticesH),
+            ImGuiChildFlags_Borders,
+            ImGuiWindowFlags_AlwaysVerticalScrollbar);
+        ImGui::PopStyleColor();
+        PushFontSafe(g_fontSmall);
+        ImGui::PushStyleColor(ImGuiCol_Text, MutedTextColor());
+        ImGui::TextWrapped(
+            "DriverLoom — MIT License — Copyright (c) 2026 Arvexer\n\n"
+            "1. Dear ImGui (The MIT License)\n"
+            "Copyright (c) 2014-2026 Omar Cornut\n\n"
+            "Permission is hereby granted, free of charge, to any person obtaining a copy "
+            "of this software and associated documentation files (the \"Software\"), to deal "
+            "in the Software without restriction, including without limitation the rights "
+            "to use, copy, modify, merge, publish, distribute, sublicense, and/or sell "
+            "copies of the Software, and to permit persons to whom the Software is "
+            "furnished to do so, subject to the following conditions:\n\n"
+            "The above copyright notice and this permission notice shall be included in all "
+            "copies or substantial portions of the Software.\n\n"
+            "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR "
+            "IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, "
+            "FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE "
+            "AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER "
+            "LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, "
+            "OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE "
+            "SOFTWARE.\n\n"
+            "2. stb libraries (imstb_rectpack.h, imstb_textedit.h, imstb_truetype.h)\n"
+            "Copyright (c) 2017 Sean Barrett — Dual-licensed under MIT License or Public Domain (Unlicense).");
+        ImGui::PopStyleColor();
+        PopFontSafe(g_fontSmall);
+        ImGui::EndChild();
+    }
     ImGui::Separator();
+
+    const char* licLbl = aboutLicensesExpanded_
+        ? hdm::Tr("Назад###AboutLicBtn", "Назад###AboutLicBtn", "Back###AboutLicBtn")
+        : hdm::Tr("Лицензии компонентов###AboutLicBtn", "Ліцензії компонентів###AboutLicBtn", "Third-Party Licenses###AboutLicBtn");
+    const char* licVis = aboutLicensesExpanded_
+        ? hdm::Tr("Назад", "Назад", "Back")
+        : hdm::Tr("Лицензии компонентов", "Ліцензії компонентів", "Third-Party Licenses");
+    const float licW = CalcButtonWidth(licVis) + 6.0f * uiScale;
+    if (RenderSecondaryButton(licLbl, ImVec2(licW, 0.0f))) {
+        aboutLicensesExpanded_ = !aboutLicensesExpanded_;
+    }
 
     const char* closeLbl = hdm::Tr("Закрыть###AboutCloseBtn", "Закрити###AboutCloseBtn", "Close###AboutCloseBtn");
     const float closeW = CalcButtonWidth(hdm::Tr("Закрыть", "Закрити", "Close")) + 12.0f * uiScale;
     const float closeX = ImGui::GetWindowContentRegionMax().x - closeW;
-    if (closeX > style.WindowPadding.x) {
-        ImGui::SetCursorPosX(closeX);
+    const float lastEnd = ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x;
+    if (closeX > lastEnd + style.ItemSpacing.x) {
+        ImGui::SameLine(closeX);
     }
     if (RenderPrimaryButton(closeLbl, ImVec2(closeW, 0.0f)) ||
         ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
         ImGui::CloseCurrentPopup();
         aboutModalOpen_ = false;
+        aboutLicensesExpanded_ = false;
     }
 
     ImGui::EndPopup();
@@ -2220,6 +2278,11 @@ void DriverLoomApp::RenderStatusBarAndLogDrawer() {
     }
     ImGui::EndChild();
     ImGui::EndChild();
+}
+
+void DriverLoomApp::OpenAboutPreviewModal(bool expandLicenses) {
+    aboutLicensesExpanded_ = expandLicenses;
+    openAboutPopupNextFrame_ = true;
 }
 
 void DriverLoomApp::OpenSystemProtectionPreviewModal() {

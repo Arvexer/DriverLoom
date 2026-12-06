@@ -167,6 +167,7 @@
 ├── cmake/
 │   └── CheckHygiene.cmake             # Статические проверки безопасности/гигиены и 4-сторонней синхронизации версии
 ├── LICENSE                            # Лицензия MIT (Arvexer)
+├── THIRD_PARTY_NOTICES.txt            # Уведомления о сторонних лицензиях (Dear ImGui, stb)
 ├── README.md                          # Документация (EN)
 ├── README.ru.md                       # Документация (RU)
 ├── resources/
@@ -244,4 +245,4 @@ cmake --build build -j 8
 - **E-mail:** [arvexer.dev@proton.me](mailto:arvexer.dev@proton.me?subject=DriverLoom%20Feedback)
 - **Поддержка (Ko-fi):** [ko-fi.com/arvexer](https://ko-fi.com/arvexer)
 
-Распространяется по лицензии **[MIT](LICENSE)**.
+Распространяется по лицензии **[MIT](LICENSE)**. Уведомления о сторонних библиотеках **Dear ImGui** и **stb** доступны в файле [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) и в окне *«О приложении -> Лицензии компонентов»*.
